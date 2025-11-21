@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>In-Between Card Game - Banker vs Player</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        html, body {
+            min-height: 100%;
+            background: linear-gradient(135deg, #1a2a3a 0%, #2c3e50 100%);
+            color: #fff;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+        }
+        .game-container {
+            background: rgba(255,255,255,0.1);
+            border-radius: 18px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            padding: 18px;
+            margin: 18px auto;
+            max-width: 800px;
+            border: 1px solid rgba(255,255,255,0.2);
+            backdrop-filter: blur(10px);
+        }
+        .game-title {
+            color: #f1c40f;
+            text-align: center;
+            font-weight: 700;
+            margin-bottom: 18px;
+            font-size: 2.1rem;
+            letter-spacing: 1px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+        .banker-section {
+            background: linear-gradient(135deg, rgba(192, 57, 43, 0.3) 0%, rgba(231, 76, 60, 0.2) 100%);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            border: 2px solid #e74c3c;
+            transition: all 0.3s ease;
+        }
+        .player-section {
+            background: linear-gradient(135deg, rgba(39, 174, 96, 0.3) 0%, rgba(46, 204, 113, 0.2) 100%);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            border: 2px solid #2ecc71;
+            transition: all 0.3s ease;
+        }
+        .banker-section.active {
+            background: linear-gradient(135deg, rgba(192, 57, 43, 0.5) 0%, rgba(231, 76, 60, 0.4) 100%);
+            box-shadow: 0 0 20px rgba(231, 76, 60, 0.5);
+        }
+        .player-section.active {
+            background: linear-gradient(135deg, rgba(39, 174, 96, 0.5) 0%, rgba(46, 204, 113, 0.4) 100%);
+            box-shadow: 0 0 20px rgba(46, 204, 113, 0.5);
+        }
+        .player-label {
+            font-weight: 600;
+            font-size: 1.3rem;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+        .banker-label {
+            color: #e74c3c;
+        }
+        .player-label {
+            color: #2ecc71;
+        }
+        .budget-display {
+            font-size: 1.1rem;
+            color: #ecf0f1;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+        .bet-controls {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .bet-input-group {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 8px;
+            justify-content: center;
+        }
+        .bet-input {
+            width: 100px;
+            font-size: 1rem;
+            background: rgba(255,255,255,0.9);
+        }
+        .card-row {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        .playing-card {
+            width: 80px;
+            height: 120px;
+            border-radius: 8px;
+            background: #fff;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 6px;
+            font-size: 1.4rem;
+            position: relative;
+            transition: transform 0.3s ease;
+        }
+        .playing-card:hover {
+            transform: translateY(-5px);
+        }
+        .card-red { color: #e74c3c; border: 2px solid #e74c3c; }
+        .card-black { color: #2c3e50; border: 2px solid #2c3e50; }
+        .card-placeholder {
+            width: 80px;
+            height: 120px;
+            border: 2px dashed rgba(255,255,255,0.3);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: rgba(255,255,255,0.5);
+            font-size: 1.2rem;
+            background: rgba(255,255,255,0.05);
+        }
+        .current-bet {
+            font-size: 1.1rem;
+            color: #f1c40f;
+            margin-bottom: 10px;
+            text-align: center;
+            font-weight: 600;
+        }
+        .btn-primary, .btn-outline-secondary {
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #f1c40f 0%, #f39c12 100%);
+            border: none;
+            color: #2c3e50;
+        }
+        .btn-primary:hover, .btn-primary:active, .btn-primary:focus {
+            background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+            color: #2c3e50;
+            transform: translateY(-2px);
+        }
+        .btn-outline-secondary {
+            border: 2px solid #3498db;
+            color: #3498db;
+            background: transparent;
+        }
+        .btn-outline-secondary:hover, .btn-outline-secondary:active, .btn-outline-secondary:focus {
+            background: #3498db;
+            color: #fff;
+            transform: translateY(-2px);
+        }
+        .game-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            align-items: center;
+            margin: 20px 0;
+        }
+        .game-log {
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            padding: 10px;
+            max-height: 120px;
+            overflow-y: auto;
+            font-size: 0.98rem;
+            margin-bottom: 10px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .log-entry {
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding: 4px 0;
+        }
+        .log-entry:last-child { border-bottom: none; }
+        .game-rules {
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            padding: 10px;
+            font-size: 0.98rem;
+            margin-top: 10px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .round-result {
+            text-align: center;
+            font-weight: 600;
+            font-size: 1.2rem;
+            margin: 8px 0 0 0;
+            color: #f1c40f;
+        }
+        .winner-animation {
+            animation: pulse 1.2s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(241, 196, 15, 0.4); }
+            70% { box-shadow: 0 0 0 15px rgba(241, 196, 15, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(241, 196, 15, 0); }
+        }
+        .player-status {
+            text-align: center;
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+            color: #ecf0f1;
+        }
+        .bet-highlight {
+            animation: betPulse 0.5s ease;
+        }
+        @keyframes betPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        .card-deal-animation {
+            animation: dealCard 0.5s ease;
+        }
+        @keyframes dealCard {
+            0% { transform: translateY(-20px); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+        .table-area {
+            background: rgba(26, 82, 118, 0.5);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 20px;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .table-title {
+            text-align: center;
+            color: #f1c40f;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+        .third-card-section {
+            background: rgba(255,255,255,0.15);
+            border-radius: 12px;
+            padding: 15px;
+            margin: 20px 0;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .third-card-label {
+            color: #f1c40f;
+            font-weight: 600;
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+        }
+        .multiplayer-section {
+            background: rgba(255,255,255,0.15);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 20px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .connection-status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            margin: 5px 0;
+        }
+        .status-connected {
+            background: rgba(46, 204, 113, 0.3);
+            color: #2ecc71;
+            border: 1px solid #2ecc71;
+        }
+        .status-disconnected {
+            background: rgba(231, 76, 60, 0.3);
+            color: #e74c3c;
+            border: 1px solid #e74c3c;
+        }
+        .status-connecting {
+            background: rgba(241, 196, 15, 0.3);
+            color: #f1c40f;
+            border: 1px solid #f1c40f;
+        }
+        .banker-crown {
+            font-size: 1.5rem;
+            margin-right: 8px;
+        }
+        .player-chip {
+            font-size: 1.5rem;
+            margin-right: 8px;
+        }
+        @media (max-width: 768px) {
+            .game-container { padding: 12px; }
+            .game-title { font-size: 1.5rem; }
+            .playing-card, .card-placeholder { width: 60px; height: 90px; font-size: 1rem; }
+            .bet-input { width: 80px; font-size: 0.9rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-title">🎲 In-Between Card Game 🎲</div>
+        
+        <div class="multiplayer-section">
+            <div class="mb-3">
+                <div class="connection-status" id="connection-status">Disconnected</div>
+            </div>
+            <div class="row">
+                <div class="col-md-6">
+                    <button class="btn btn-primary w-100 mb-2" id="host-game">Host as Banker</button>
+                    <div id="host-info" style="display: none;">
+                        <p class="mb-1">Share this ID:</p>
+                        <h4 id="host-id" class="text-warning"></h4>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="input-group mb-2">
+                        <input type="text" class="form-control" id="join-id" placeholder="Enter Banker ID">
+                        <button class="btn btn-outline-secondary" id="join-game">Join as Player</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="table-area">
+            <div class="table-title">Banker vs Player</div>
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="banker-section" id="banker-section">
+                        <div class="player-label banker-label">
+                            <span class="banker-crown">👑</span>Banker
+                        </div>
+                        <div class="player-status" id="banker-status">Waiting for connection...</div>
+                        <div class="budget-display">Bank: <span id="banker-budget">20,000</span> PHP</div>
+                        <div class="current-bet">Player's Bet: <span id="player-bet-amount">0</span> PHP</div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="player-section" id="player-section">
+                        <div class="player-label">
+                            <span class="player-chip">💰</span>BANKER
+                        </div>
+                        <div class="player-status" id="player-status">Waiting for connection...</div>
+                        <div class="budget-display">Budget: <span id="player-budget">10,000</span> PHP</div>
+                        <div class="card-row" id="player-cards">
+                            <div class="card-placeholder">?</div>
+                            <div class="card-placeholder">?</div>
+                        </div>
+                        <div class="current-bet">Your Bet: <span id="player-bet">0</span> PHP</div>
+                        <div class="bet-controls" id="player-bet-controls">
+                            <button class="btn btn-outline-secondary btn-sm bet-btn" data-player="player" data-amount="100">100</button>
+                            <button class="btn btn-outline-secondary btn-sm bet-btn" data-player="player" data-amount="500">500</button>
+                            <button class="btn btn-outline-secondary btn-sm bet-btn" data-player="player" data-amount="1000">1,000</button>
+                            <button class="btn btn-outline-secondary btn-sm bet-btn" data-player="player" data-amount="2000">2,000</button>
+                        </div>
+                        <div class="bet-input-group">
+                            <input type="number" class="form-control bet-input" id="player-custom-bet" placeholder="Custom" min="100" max="10000">
+                            <button class="btn btn-primary btn-sm" id="player-place-bet">Place Bet</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="third-card-section">
+            <div class="third-card-label">Community Third Card</div>
+            <div class="card-row" id="third-card-area">
+                <div class="card-placeholder">?</div>
+            </div>
+        </div>
+        
+        <div class="game-actions">
+            <button class="btn btn-primary w-100" id="deal-cards">Deal Cards</button>
+            <button class="btn btn-outline-secondary w-100" id="reveal-card">Reveal Third Card</button>
+            <button class="btn btn-outline-secondary w-100" id="reset-game">Reset Game</button>
+            <div class="mt-2">
+                <span>Round: <span id="round-count">0</span></span>
+            </div>
+            <div class="round-result" id="round-result"></div>
+        </div>
+        
+        <div class="game-log" id="game-log">
+            <div class="log-entry">Welcome to In-Between! Connect with another player to start.</div>
+        </div>
+        
+        <div class="game-rules">
+            <b>Rules (Banker vs Player):</b>
+            <ul class="mb-0">
+                <li>Banker starts with 20,000 PHP, Player starts with 10,000 PHP.</li>
+                <li>Only the Player places bets against the Banker.</li>
+                <li>If the third card falls between the Player's two cards, Player wins the bet.</li>
+                <li>If the third card does NOT fall between, Banker wins the bet.</li>
+                <li>If Player's two cards are consecutive, Banker automatically wins.</li>
+                <li>If Player's two cards are a pair, Player automatically wins.</li>
+                <li>Game ends when either the Banker or Player runs out of money.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Simple Peer library for WebRTC connections -->
+    <script src="https://unpkg.com/peerjs@1.4.7/dist/peerjs.min.js"></script>
+    
+    <script>
+        // --- Multiplayer State ---
+        const multiplayerState = {
+            peer: null,
+            conn: null,
+            isBanker: false,
+            isConnected: false,
+            peerId: null,
+            remotePlayer: null
+        };
+
+        // --- Game State ---
+        const gameState = {
+            banker: { 
+                budget: 20000
+            },
+            player: { 
+                budget: 10000,
+                currentBet: 0,
+                cards: []
+            },
+            thirdCard: null,
+            round: 0,
+            gameOver: false,
+            cardsDealt: false,
+            betPlaced: false
+        };
+
+        // --- Card Data ---
+        const cardValues = ['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+        const cardSuits = ['♥','♦','♣','♠'];
+
+        // --- DOM Elements ---
+        const bankerBudgetEl = document.getElementById('banker-budget');
+        const playerBudgetEl = document.getElementById('player-budget');
+        const playerBetEl = document.getElementById('player-bet');
+        const playerBetAmountEl = document.getElementById('player-bet-amount');
+        const playerCardsEl = document.getElementById('player-cards');
+        const thirdCardArea = document.getElementById('third-card-area');
+        const bankerStatusEl = document.getElementById('banker-status');
+        const playerStatusEl = document.getElementById('player-status');
+        const dealCardsBtn = document.getElementById('deal-cards');
+        const revealCardBtn = document.getElementById('reveal-card');
+        const resetGameBtn = document.getElementById('reset-game');
+        const roundCountEl = document.getElementById('round-count');
+        const roundResultEl = document.getElementById('round-result');
+        const gameLogEl = document.getElementById('game-log');
+        const bankerSection = document.getElementById('banker-section');
+        const playerSection = document.getElementById('player-section');
+        const connectionStatusEl = document.getElementById('connection-status');
+        const hostGameBtn = document.getElementById('host-game');
+        const joinGameBtn = document.getElementById('join-game');
+        const hostInfoEl = document.getElementById('host-info');
+        const hostIdEl = document.getElementById('host-id');
+        const joinIdEl = document.getElementById('join-id');
+
+        // --- Multiplayer Functions ---
+        function initializeMultiplayer() {
+            multiplayerState.peerId = 'inbetween-' + Math.random().toString(36).substring(2, 9);
+            multiplayerState.peer = new Peer(multiplayerState.peerId, {
+                debug: 2,
+                config: {
+                    iceServers: [
+                        { urls: 'stun:stun.l.google.com:19302' },
+                        { urls: 'stun:global.stun.twilio.com:3478' }
+                    ]
+                }
+            });
+
+            multiplayerState.peer.on('open', (id) => {
+                updateConnectionStatus('disconnected', 'Ready to connect');
+                addLogEntry(`Your ID: ${id}`);
+            });
+
+            multiplayerState.peer.on('connection', (conn) => {
+                setupConnection(conn);
+                multiplayerState.isBanker = true;
+                updateConnectionStatus('connected', 'Player connected!');
+                addLogEntry('A Player has joined your table!');
+                updatePlayerLabels();
+                updateUI();
+            });
+
+            multiplayerState.peer.on('error', (err) => {
+                console.error('PeerJS error:', err);
+                updateConnectionStatus('disconnected', 'Connection error');
+                addLogEntry(`Connection error: ${err.type}`);
+                updateUI();
+            });
+        }
+
+        function setupConnection(conn) {
+            multiplayerState.conn = conn;
+            multiplayerState.isConnected = true;
+            multiplayerState.remotePlayer = conn.peer;
+
+            conn.on('open', () => {
+                updateConnectionStatus('connected', 'Connected to player');
+                if (multiplayerState.isBanker) {
+                    sendGameState();
+                }
+                updateUI();
+            });
+
+            conn.on('data', (data) => {
+                handleIncomingData(data);
+            });
+
+            conn.on('close', () => {
+                multiplayerState.isConnected = false;
+                updateConnectionStatus('disconnected', 'Player disconnected');
+                addLogEntry('Other player disconnected');
+                updateUI();
+            });
+
+            conn.on('error', (err) => {
+                console.error('Connection error:', err);
+                updateConnectionStatus('disconnected', 'Connection error');
+                updateUI();
+            });
+        }
+
+        function hostGame() {
+            multiplayerState.isBanker = true;
+            hostInfoEl.style.display = 'block';
+            hostIdEl.textContent = multiplayerState.peerId;
+            updateConnectionStatus('connecting', 'Waiting for player...');
+            addLogEntry('You are now the Banker! Share your ID: ' + multiplayerState.peerId);
+            updatePlayerLabels();
+            updateUI();
+        }
+
+        function joinGame() {
+            const hostId = joinIdEl.value.trim();
+            if (!hostId) {
+                addLogEntry('Please enter a banker ID');
+                return;
+            }
+
+            multiplayerState.isBanker = false;
+            const conn = multiplayerState.peer.connect(hostId);
+            setupConnection(conn);
+            updateConnectionStatus('connecting', 'Connecting to banker...');
+            addLogEntry(`Connecting to Banker ${hostId}...`);
+            updatePlayerLabels();
+            updateUI();
+        }
+
+        function sendGameState() {
+            if (!multiplayerState.isConnected) return;
+            multiplayerState.conn.send({
+                type: 'gameState',
+                state: gameState
+            });
+        }
+
+        function sendAction(action, data = {}) {
+            if (!multiplayerState.isConnected) return;
+            multiplayerState.conn.send({
+                type: 'action',
+                action: action,
+                data: data,
+                sender: multiplayerState.isBanker ? 'banker' : 'player'
+            });
+        }
+
+        function handleIncomingData(data) {
+            switch (data.type) {
+                case 'gameState':
+                    if (!multiplayerState.isBanker) {
+                        Object.assign(gameState, data.state);
+                        updateUI();
+                    }
+                    break;
+                case 'action':
+                    handleRemoteAction(data.action, data.data, data.sender);
+                    break;
+            }
+        }
+
+        function handleRemoteAction(action, data, sender) {
+            switch (action) {
+                case 'dealCards':
+                    if (!multiplayerState.isBanker) {
+                        gameState.cardsDealt = true;
+                        gameState.player.cards = data.playerCards;
+                        gameState.betPlaced = false;
+                        gameState.player.currentBet = 0;
+                        addLogEntry(`Round ${gameState.round+1}: Cards dealt!`);
+                        updateUI();
+                    }
+                    break;
+                case 'placeBet':
+                    gameState.player.currentBet = data.amount;
+                    gameState.betPlaced = true;
+                    addLogEntry(`Player bets ${data.amount.toLocaleString()} PHP.`);
+                    updateUI();
+                    break;
+                case 'revealCard':
+                    if (!multiplayerState.isBanker) {
+                        gameState.thirdCard = data.thirdCard;
+                        gameState.round = data.round;
+                        resolveBet();
+                        updateUI();
+                    }
+                    break;
+                case 'resetGame':
+                    resetGame();
+                    break;
+            }
+        }
+
+        function updateConnectionStatus(status, message) {
+            connectionStatusEl.textContent = message;
+            connectionStatusEl.className = 'connection-status';
+            switch (status) {
+                case 'connected':
+                    connectionStatusEl.classList.add('status-connected');
+                    multiplayerState.isConnected = true;
+                    break;
+                case 'disconnected':
+                    connectionStatusEl.classList.add('status-disconnected');
+                    multiplayerState.isConnected = false;
+                    break;
+                case 'connecting':
+                    connectionStatusEl.classList.add('status-connecting');
+                    break;
+            }
+        }
+
+        function updatePlayerLabels() {
+            if (multiplayerState.isBanker) {
+                document.querySelector('.banker-label').innerHTML = '<span class="banker-crown">👑</span>Banker (You)';
+                document.querySelector('.player-label').innerHTML = '<span class="player-chip">💰</span>Player';
+            } else {
+                document.querySelector('.banker-label').innerHTML = '<span class="banker-crown">👑</span>Banker';
+                document.querySelector('.player-label').innerHTML = '<span class="player-chip">💰</span>Player (You)';
+            }
+        }
+
+        // --- Game Functions ---
+        function getNumericValue(val) {
+            if (val === 'A') return 14;
+            if (val === 'K') return 13;
+            if (val === 'Q') return 12;
+            if (val === 'J') return 11;
+            return parseInt(val);
+        }
+        
+        function getRandomCard(exclude=[]) {
+            let card;
+            do {
+                const value = cardValues[Math.floor(Math.random()*cardValues.length)];
+                const suit = cardSuits[Math.floor(Math.random()*cardSuits.length)];
+                card = { value, suit, isRed: (suit==='♥'||suit==='♦'), numericValue: getNumericValue(value) };
+            } while (exclude.some(c => c.value === card.value && c.suit === card.suit));
+            return card;
+        }
+        
+        function createCardElement(card, isHidden=false) {
+            const cardEl = document.createElement('div');
+            cardEl.className = `playing-card ${card.isRed ? 'card-red' : 'card-black'} card-deal-animation`;
+            if (isHidden) {
+                cardEl.innerHTML = `<div style="font-size:1.5rem;line-height:66px;text-align:center;width:100%;">?</div>`;
+            } else {
+                cardEl.innerHTML = `
+                    <div style="font-size:1.2rem;">${card.value} <span>${card.suit}</span></div>
+                    <div style="font-size:1.5rem;">${card.suit}</div>
+                    <div style="font-size:1.2rem;">${card.value}</div>
+                `;
+            }
+            return cardEl;
+        }
+        
+        function updateUI() {
+            bankerBudgetEl.textContent = gameState.banker.budget.toLocaleString();
+            playerBudgetEl.textContent = gameState.player.budget.toLocaleString();
+            playerBetEl.textContent = gameState.player.currentBet.toLocaleString();
+            playerBetAmountEl.textContent = gameState.player.currentBet.toLocaleString();
+            roundCountEl.textContent = gameState.round;
+
+            // Banker has no cards
+            // Remove bankerCardsEl update
+            if (playerCardsEl) {
+                playerCardsEl.innerHTML = '';
+                if (gameState.cardsDealt) {
+                    gameState.player.cards.forEach(card => {
+                        playerCardsEl.appendChild(createCardElement(card));
+                    });
+                } else {
+                    playerCardsEl.innerHTML = '<div class="card-placeholder">?</div><div class="card-placeholder">?</div>';
+                }
+            }
+
+            thirdCardArea.innerHTML = '';
+            if (gameState.thirdCard) {
+                thirdCardArea.appendChild(createCardElement(gameState.thirdCard));
+            } else {
+                thirdCardArea.innerHTML = '<div class="card-placeholder">?</div>';
+            }
+
+            const isBanker = multiplayerState.isBanker;
+            const isPlayer = !multiplayerState.isBanker;
+            
+            if (gameState.betPlaced) {
+                playerStatusEl.textContent = "Bet placed!";
+                playerStatusEl.style.color = "#2ecc71";
+            } else if (gameState.cardsDealt) {
+                playerStatusEl.textContent = isPlayer ? "Place your bet!" : "Waiting for player's bet...";
+                playerStatusEl.style.color = isPlayer ? "#f1c40f" : "#ecf0f1";
+            } else {
+                playerStatusEl.textContent = "Waiting for cards...";
+                playerStatusEl.style.color = "#ecf0f1";
+            }
+            
+            if (gameState.cardsDealt && !gameState.betPlaced) {
+                bankerStatusEl.textContent = isBanker ? "Waiting for player to bet..." : "Banker is waiting...";
+                bankerStatusEl.style.color = "#ecf0f1";
+            } else if (gameState.betPlaced) {
+                bankerStatusEl.textContent = "Bet received!";
+                bankerStatusEl.style.color = "#2ecc71";
+            } else {
+                bankerStatusEl.textContent = "Waiting for game to start...";
+                bankerStatusEl.style.color = "#ecf0f1";
+            }
+
+            const playerControls = document.getElementById('player-bet-controls');
+            const playerCustomBet = document.getElementById('player-custom-bet');
+            const playerPlaceBet = document.getElementById('player-place-bet');
+            
+            if (multiplayerState.isBanker) {
+                playerControls.style.display = 'none';
+                playerCustomBet.disabled = true;
+                playerPlaceBet.disabled = true;
+            } else {
+                playerControls.style.display = gameState.cardsDealt && !gameState.betPlaced && !gameState.gameOver && multiplayerState.isConnected ? 'flex' : 'none';
+                playerCustomBet.disabled = !gameState.cardsDealt || gameState.betPlaced || gameState.gameOver || !multiplayerState.isConnected;
+                playerPlaceBet.disabled = !gameState.cardsDealt || gameState.betPlaced || gameState.gameOver || !multiplayerState.isConnected;
+            }
+
+            dealCardsBtn.disabled = !multiplayerState.isBanker || gameState.cardsDealt || gameState.gameOver || !multiplayerState.isConnected;
+            revealCardBtn.disabled = !multiplayerState.isBanker || !gameState.cardsDealt || !gameState.betPlaced || gameState.thirdCard !== null || !multiplayerState.isConnected;
+            resetGameBtn.disabled = !multiplayerState.isConnected;
+
+            bankerSection.classList.toggle('active', multiplayerState.isBanker && gameState.cardsDealt && !gameState.betPlaced && !gameState.gameOver);
+            playerSection.classList.toggle('active', !multiplayerState.isBanker && gameState.cardsDealt && !gameState.betPlaced && !gameState.gameOver);
+
+            bankerSection.classList.toggle('winner-animation', gameState.gameOver && gameState.banker.budget > 0);
+            playerSection.classList.toggle('winner-animation', gameState.gameOver && gameState.player.budget > 0);
+        }
+        
+        function addLogEntry(msg) {
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.textContent = msg;
+            gameLogEl.appendChild(entry);
+            gameLogEl.scrollTop = gameLogEl.scrollHeight;
+        }
+        
+        function resetGame() {
+            gameState.banker.budget = 20000;
+            gameState.player.budget = 10000;
+            gameState.player.currentBet = 0;
+            gameState.player.cards = [];
+            gameState.thirdCard = null;
+            gameState.round = 0;
+            gameState.gameOver = false;
+            gameState.cardsDealt = false;
+            gameState.betPlaced = false;
+            roundResultEl.textContent = '';
+            addLogEntry('Game reset!');
+            updateUI();
+            if (multiplayerState.isConnected) {
+                sendAction('resetGame');
+                sendGameState();
+            }
+        }
+        
+        function dealCards() {
+            if (gameState.cardsDealt || gameState.gameOver || !multiplayerState.isConnected) return;
+            gameState.player.cards = [];
+            gameState.thirdCard = null;
+            gameState.betPlaced = false;
+            gameState.player.currentBet = 0;
+            gameState.player.cards.push(getRandomCard());
+            gameState.player.cards.push(getRandomCard([gameState.player.cards[0]]));
+            addLogEntry(`Round ${gameState.round+1}: Cards dealt!`);
+            addLogEntry(`Player's cards: ${gameState.player.cards[0].value}${gameState.player.cards[0].suit} & ${gameState.player.cards[1].value}${gameState.player.cards[1].suit}`);
+            gameState.cardsDealt = true;
+            updateUI();
+            sendAction('dealCards', {
+                playerCards: gameState.player.cards
+            });
+        }
+        
+        function placeBet(amount) {
+            if (gameState.gameOver || !gameState.cardsDealt || !multiplayerState.isConnected) return;
+            if (multiplayerState.isBanker) {
+                addLogEntry("Banker cannot place bets!");
+                return;
+            }
+            if (amount < 100 || isNaN(amount)) {
+                addLogEntry(`Minimum bet is 100 PHP.`);
+                return;
+            }
+            if (gameState.player.budget < amount) {
+                addLogEntry(`Not enough budget for ${amount} PHP.`);
+                return;
+            }
+            gameState.player.currentBet = amount;
+            gameState.betPlaced = true;
+            playerBetEl.classList.add('bet-highlight');
+            setTimeout(() => playerBetEl.classList.remove('bet-highlight'), 500);
+            addLogEntry(`You bet ${amount.toLocaleString()} PHP.`);
+            updateUI();
+            sendAction('placeBet', { amount });
+        }
+        
+        function revealThirdCard() {
+            if (!gameState.cardsDealt || !gameState.betPlaced || gameState.thirdCard !== null || !multiplayerState.isConnected) return;
+            gameState.thirdCard = getRandomCard(gameState.player.cards);
+            addLogEntry(`Third card revealed: ${gameState.thirdCard.value}${gameState.thirdCard.suit}`);
+            gameState.round++;
+            resolveBet();
+            updateUI();
+            sendAction('revealCard', { 
+                thirdCard: gameState.thirdCard,
+                round: gameState.round
+            });
+        }
+        
+        function resolveBet() {
+            const playerCards = gameState.player.cards;
+            const sorted = [playerCards[0], playerCards[1]].sort((a,b)=>a.numericValue-b.numericValue);
+            const low = sorted[0], high = sorted[1];
+            const isConsecutive = high.numericValue - low.numericValue === 1;
+            const isPair = playerCards[0].numericValue === playerCards[1].numericValue;
+            let result = '';
+            const betAmount = gameState.player.currentBet;
+            if (isConsecutive) {
+                gameState.player.budget -= betAmount;
+                gameState.banker.budget += betAmount;
+                result = 'Banker wins! (consecutive cards)';
+                addLogEntry(`Player loses ${betAmount.toLocaleString()} PHP. ${result}`);
+            } else if (isPair) {
+                gameState.player.budget += betAmount;
+                gameState.banker.budget -= betAmount;
+                result = 'Player wins! (pair)';
+                addLogEntry(`Player wins ${betAmount.toLocaleString()} PHP. ${result}`);
+            } else if (gameState.thirdCard.numericValue > low.numericValue && gameState.thirdCard.numericValue < high.numericValue) {
+                gameState.player.budget += betAmount;
+                gameState.banker.budget -= betAmount;
+                result = 'Player wins! (in-between)';
+                addLogEntry(`Player wins ${betAmount.toLocaleString()} PHP. ${result}`);
+            } else {
+                gameState.player.budget -= betAmount;
+                gameState.banker.budget += betAmount;
+                result = 'Banker wins!';
+                addLogEntry(`Player loses ${betAmount.toLocaleString()} PHP. ${result}`);
+            }
+            let winner = '';
+            if (gameState.banker.budget <= 0) {
+                winner = "Player wins the game! Banker is bankrupt.";
+                addLogEntry("Game Over! Player wins!");
+                gameState.gameOver = true;
+            } else if (gameState.player.budget <= 0) {
+                winner = "Banker wins the game! Player is bankrupt.";
+                addLogEntry("Game Over! Banker wins!");
+                gameState.gameOver = true;
+            }
+            roundResultEl.textContent = winner;
+            if (!gameState.gameOver) {
+                setTimeout(() => {
+                    gameState.cardsDealt = false;
+                    gameState.thirdCard = null;
+                    gameState.betPlaced = false;
+                    gameState.player.currentBet = 0;
+                    updateUI();
+                    sendGameState();
+                }, 3000);
+            }
+        }
+
+        // --- Event Listeners ---
+        hostGameBtn.addEventListener('click', hostGame);
+        joinGameBtn.addEventListener('click', joinGame);
+        dealCardsBtn.addEventListener('click', dealCards);
+        revealCardBtn.addEventListener('click', revealThirdCard);
+        resetGameBtn.addEventListener('click', resetGame);
+
+        document.querySelectorAll('.bet-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const amount = parseInt(this.getAttribute('data-amount'));
+                placeBet(amount);
+            });
+        });
+        
+        document.getElementById('player-place-bet').addEventListener('click', function() {
+            const amount = parseInt(document.getElementById('player-custom-bet').value);
+            if (amount) placeBet(amount);
+            document.getElementById('player-custom-bet').value = '';
+        });
+
+        // --- Initialize ---
+        initializeMultiplayer();
+        updateUI();
+    </script>
+</body>
+</html>
